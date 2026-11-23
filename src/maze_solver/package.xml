@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>maze_solver</name>
+  <version>0.1.0</version>
+  <description>Navegação e mapeamento de labirinto com ROS 2</description>
+  <maintainer email="sarafarencena@users.noreply.github.com">sarafarencena</maintainer>
+  <license>MIT</license>
+  <depend>rclpy</depend>
+  <depend>cg_interfaces</depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

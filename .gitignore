@@ -1,0 +1,12 @@
+.venv/
+.simulator/
+build/
+install/
+log/
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/
+explicacao/
+resultados/
+Ponderada_Navegacao_Autonoma.pdf
