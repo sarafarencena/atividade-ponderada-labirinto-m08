@@ -11,7 +11,8 @@ from cg_interfaces.srv import GetMap, MoveCmd, Reset
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 
-from .core import direction_between, parse_full_map, render, shortest_path
+from .core import (DIRECTIONS, direction_between, observe, parse_full_map,
+                   render, shortest_path, step, target_in)
 
 
 class Simulator(Node):
@@ -80,6 +81,50 @@ def follow_path(sim, path, start_absolute=None):
     return last_response
 
 
+def observe_after_move(sim, cells, position):
+    deadline = time.monotonic() + 3.0
+    while True:
+        try:
+            observe(cells, position, sim.fresh_sensor())
+            return
+        except ValueError:
+            if time.monotonic() >= deadline:
+                raise
+
+
+def explore(sim):
+    cells = {(0, 0): 'r'}
+    stack = [(0, 0)]
+    visited = {(0, 0)}
+    exploration_steps = 0
+    observe(cells, stack[-1], sim.fresh_sensor())
+    while stack:
+        current = stack[-1]
+        next_position = None
+        for direction in DIRECTIONS:
+            neighbor = step(current, direction)
+            if cells.get(neighbor) == 'f' and neighbor not in visited:
+                next_position = neighbor
+                break
+        if next_position is not None:
+            sim.move(direction_between(current, next_position))
+            exploration_steps += 1
+            stack.append(next_position)
+            visited.add(next_position)
+            observe_after_move(sim, cells, next_position)
+        elif len(stack) > 1:
+            previous = stack[-2]
+            sim.move(direction_between(current, previous))
+            exploration_steps += 1
+            stack.pop()
+            observe_after_move(sim, cells, previous)
+        else:
+            break
+    goal = target_in(cells)
+    route = shortest_path(cells, (0, 0), goal)
+    return cells, route, exploration_steps, len(visited)
+
+
 def save_result(path, mode, cells, route, **metrics):
     path.parent.mkdir(parents=True, exist_ok=True)
     data = {
@@ -96,19 +141,30 @@ def save_result(path, mode, cells, route, **metrics):
 
 def main():
     parser = argparse.ArgumentParser(description='Navegação no Culling Games')
-    parser.add_argument('modo', choices=['parte1'])
+    parser.add_argument('modo', choices=['parte1', 'explorar'])
     parser.add_argument('--saida', type=Path, default=Path('resultados/ultima_execucao.json'))
     args = parser.parse_args()
     rclpy.init()
     sim = Simulator()
     try:
-        response = sim.call(sim.map_client, GetMap.Request())
-        cells, start, goal = parse_full_map(response.occupancy_grid_flattened,
-                                            response.occupancy_grid_shape)
-        route = shortest_path(cells, start, goal)
-        follow_path(sim, route, start)
-        save_result(args.saida, args.modo, cells, route, celulas_conhecidas=len(cells))
-        print(f'Parte 1: alvo alcançado em {len(route) - 1} movimentos.')
+        if args.modo == 'parte1':
+            response = sim.call(sim.map_client, GetMap.Request())
+            cells, start, goal = parse_full_map(response.occupancy_grid_flattened,
+                                                response.occupancy_grid_shape)
+            route = shortest_path(cells, start, goal)
+            follow_path(sim, route, start)
+            save_result(args.saida, args.modo, cells, route, celulas_conhecidas=len(cells))
+            print(f'Parte 1: alvo alcançado em {len(route) - 1} movimentos.')
+        else:
+            cells, route, steps, visited = explore(sim)
+            last = follow_path(sim, route)
+            if last is not None and tuple(last.robot_pos) != tuple(last.target_pos):
+                raise RuntimeError('O robô não terminou na posição do alvo')
+            save_result(args.saida, args.modo, cells, route,
+                        movimentos_exploracao=steps, celulas_visitadas=visited,
+                        celulas_observadas=len(cells))
+            print(f'Parte 2: {visited} células visitadas, {steps} movimentos de exploração.')
+            print(f'Rota mínima no mapa construído: {len(route) - 1} movimentos.')
         print(render(cells, route))
         print(f'Resultado: {args.saida}')
     finally:

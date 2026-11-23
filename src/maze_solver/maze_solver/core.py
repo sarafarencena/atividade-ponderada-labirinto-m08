@@ -71,6 +71,28 @@ def parse_full_map(flat, shape):
     return cells, start, goal
 
 
+def observe(cells, position, sensor):
+    """Projeta uma leitura completa sem alterar o mapa se houver conflito."""
+    pending = {position: 'r' if position == (0, 0) else 'f'}
+    for name, (dr, dc) in SENSOR_OFFSETS.items():
+        value = getattr(sensor, name)
+        if value not in {'b', 'f', 'r', 't'}:
+            raise ValueError(f'Leitura inválida em {name}: {value!r}')
+        neighbor = position[0] + dr, position[1] + dc
+        old = cells.get(neighbor)
+        if old is not None and old != value and {old, value} != {'f', 'r'}:
+            raise ValueError(f'Leituras contraditórias em {neighbor}: {old}, {value}')
+        pending[neighbor] = value
+    cells.update(pending)
+
+
+def target_in(cells):
+    targets = [position for position, value in cells.items() if value == 't']
+    if len(targets) != 1:
+        raise ValueError(f'Esperado um alvo observado, encontrados {len(targets)}')
+    return targets[0]
+
+
 def render(cells, path=(), current=None):
     positions = set(cells) | set(path)
     min_row = min(row for row, _ in positions)
