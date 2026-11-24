@@ -26,7 +26,7 @@ def direction_between(source, destination):
     raise ValueError(f'Células não adjacentes: {source}, {destination}')
 
 
-def shortest_path(cells, start, goal):
+def shortest_path(cells, start, goal, passable=PASSABLE):
     """BFS: menor número de movimentos em uma grade sem pesos."""
     if start not in cells or goal not in cells:
         raise ValueError('Início ou alvo desconhecido no mapa')
@@ -42,10 +42,30 @@ def shortest_path(cells, start, goal):
             return list(reversed(path))
         for direction in DIRECTIONS:
             neighbor = step(current, direction)
-            if neighbor not in parents and cells.get(neighbor) in PASSABLE:
+            if neighbor not in parents and cells.get(neighbor) in passable:
                 parents[neighbor] = current
                 queue.append(neighbor)
     raise ValueError('Alvo inacessível a partir da origem')
+
+
+def nearest_unvisited_path(cells, start, visited):
+    """Encontra pela BFS a célula livre ainda não visitada mais próxima."""
+    queue = deque([start])
+    parents = {start: None}
+    while queue:
+        current = queue.popleft()
+        if cells.get(current) == 'f' and current not in visited:
+            path = []
+            while current is not None:
+                path.append(current)
+                current = parents[current]
+            return list(reversed(path))
+        for direction in DIRECTIONS:
+            neighbor = step(current, direction)
+            if neighbor not in parents and cells.get(neighbor) in {'f', 'r'}:
+                parents[neighbor] = current
+                queue.append(neighbor)
+    return None
 
 
 def parse_full_map(flat, shape):

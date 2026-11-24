@@ -12,7 +12,8 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 
 from .core import (DIRECTIONS, direction_between, observe, parse_full_map,
-                   render, shortest_path, step, target_in)
+                   render, shortest_path, step, target_in,
+                   nearest_unvisited_path)
 
 
 class Simulator(Node):
@@ -125,6 +126,33 @@ def explore(sim):
     return cells, route, exploration_steps, len(visited)
 
 
+def explore_frontiers(sim):
+    cells = {(0, 0): 'r'}
+    current = (0, 0)
+    visited = {current}
+    exploration_steps = 0
+    observe(cells, current, sim.fresh_sensor())
+    while True:
+        path = nearest_unvisited_path(cells, current, visited)
+        if path is None:
+            break
+        for next_position in path[1:]:
+            sim.move(direction_between(current, next_position))
+            exploration_steps += 1
+            current = next_position
+            visited.add(current)
+            observe_after_move(sim, cells, current)
+    home = shortest_path(cells, current, (0, 0), passable={'f', 'r'})
+    for next_position in home[1:]:
+        sim.move(direction_between(current, next_position))
+        exploration_steps += 1
+        current = next_position
+        observe_after_move(sim, cells, current)
+    goal = target_in(cells)
+    route = shortest_path(cells, (0, 0), goal)
+    return cells, route, exploration_steps, len(visited)
+
+
 def save_result(path, mode, cells, route, **metrics):
     path.parent.mkdir(parents=True, exist_ok=True)
     data = {
@@ -141,7 +169,7 @@ def save_result(path, mode, cells, route, **metrics):
 
 def main():
     parser = argparse.ArgumentParser(description='Navegação no Culling Games')
-    parser.add_argument('modo', choices=['parte1', 'explorar', 'reproduzir'])
+    parser.add_argument('modo', choices=['parte1', 'explorar', 'explorar_rapido', 'reproduzir'])
     parser.add_argument('--saida', type=Path, default=Path('resultados/ultima_execucao.json'))
     args = parser.parse_args()
     rclpy.init()
@@ -156,8 +184,9 @@ def main():
             save_result(args.saida, args.modo, cells, route,
                         celulas_conhecidas=len(cells))
             print(f'Parte 1: alvo alcançado em {len(route) - 1} movimentos.')
-        elif args.modo == 'explorar':
-            cells, route, steps, visited = explore(sim)
+        elif args.modo in {'explorar', 'explorar_rapido'}:
+            strategy = explore if args.modo == 'explorar' else explore_frontiers
+            cells, route, steps, visited = strategy(sim)
             last = follow_path(sim, route)
             if last is not None and tuple(last.robot_pos) != tuple(last.target_pos):
                 raise RuntimeError('O robô não terminou na posição do alvo')
@@ -168,7 +197,7 @@ def main():
             print(f'Rota mínima no mapa construído: {len(route) - 1} movimentos.')
         else:
             data = json.loads(args.saida.read_text(encoding='utf-8'))
-            if data['modo'] != 'explorar':
+            if data['modo'] not in {'explorar', 'explorar_rapido'}:
                 raise ValueError('A reprodução requer um resultado do modo explorar')
             route = [tuple(position) for position in data['rota']]
             map_name = sim.reset()
