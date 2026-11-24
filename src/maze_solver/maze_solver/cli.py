@@ -141,7 +141,7 @@ def save_result(path, mode, cells, route, **metrics):
 
 def main():
     parser = argparse.ArgumentParser(description='Navegação no Culling Games')
-    parser.add_argument('modo', choices=['parte1', 'explorar'])
+    parser.add_argument('modo', choices=['parte1', 'explorar', 'reproduzir'])
     parser.add_argument('--saida', type=Path, default=Path('resultados/ultima_execucao.json'))
     args = parser.parse_args()
     rclpy.init()
@@ -153,9 +153,10 @@ def main():
                                                 response.occupancy_grid_shape)
             route = shortest_path(cells, start, goal)
             follow_path(sim, route, start)
-            save_result(args.saida, args.modo, cells, route, celulas_conhecidas=len(cells))
+            save_result(args.saida, args.modo, cells, route,
+                        celulas_conhecidas=len(cells))
             print(f'Parte 1: alvo alcançado em {len(route) - 1} movimentos.')
-        else:
+        elif args.modo == 'explorar':
             cells, route, steps, visited = explore(sim)
             last = follow_path(sim, route)
             if last is not None and tuple(last.robot_pos) != tuple(last.target_pos):
@@ -165,7 +166,18 @@ def main():
                         celulas_observadas=len(cells))
             print(f'Parte 2: {visited} células visitadas, {steps} movimentos de exploração.')
             print(f'Rota mínima no mapa construído: {len(route) - 1} movimentos.')
-        print(render(cells, route))
+        else:
+            data = json.loads(args.saida.read_text(encoding='utf-8'))
+            if data['modo'] != 'explorar':
+                raise ValueError('A reprodução requer um resultado do modo explorar')
+            route = [tuple(position) for position in data['rota']]
+            map_name = sim.reset()
+            last = follow_path(sim, route)
+            if last is not None and tuple(last.robot_pos) != tuple(last.target_pos):
+                raise RuntimeError('A rota reproduzida não terminou no alvo')
+            print(f'Rota reproduzida em {map_name}: {len(route) - 1} movimentos.')
+        if args.modo != 'reproduzir':
+            print(render(cells, route))
         print(f'Resultado: {args.saida}')
     finally:
         sim.destroy_node()
