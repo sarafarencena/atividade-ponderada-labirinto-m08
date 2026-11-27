@@ -2,6 +2,8 @@
 
 Solução das duas partes da ponderada com o simulador [Culling Games](https://github.com/rmnicola/culling_games). O robô anda uma célula por comando. A parte 1 usa o mapa completo e busca em largura (BFS). A parte 2 constrói um mapa com sensores locais, volta à origem e usa BFS no mapa descoberto. A rota é salva para reprodução no mesmo labirinto.
 
+A [documentação da solução](docs/solucao.md) descreve as decisões de navegação, o mapeamento, a comparação das estratégias e os limites do projeto.
+
 ## Preparação
 
 Ambiente testado: Ubuntu com ROS 2 Jazzy, Python 3.12, `git`, `colcon`, `python3-venv`, `python3-pip` e acesso ao GitHub e ao PyPI. O ROS 2 e o `colcon` precisam estar instalados antes. Na raiz do projeto:
