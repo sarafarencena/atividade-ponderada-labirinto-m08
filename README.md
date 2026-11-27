@@ -37,7 +37,7 @@ ros2 run maze_solver maze_solver reproduzir --saida resultados/exploracao.json
 
 ## Arquivos gerados e ignorados
 
-Tudo o que o programa precisa para ser executado está no repositório ou é criado por `./instalar.sh`. O PDF do enunciado e o guia pessoal de estudo não são necessários para executar a solução.
+Tudo o que o programa precisa para ser executado está no repositório ou é criado por `./instalar.sh`. O PDF do enunciado não é necessário para executar a solução.
 
 | Caminho ignorado | Como é obtido | Precisa antes de executar? |
 | --- | --- | --- |
@@ -45,7 +45,6 @@ Tudo o que o programa precisa para ser executado está no repositório ou é cri
 | `.venv/` | Ambiente Python criado pelo script com Pygame e Pytest | Sim; o script cria automaticamente. É necessário acesso ao PyPI na primeira instalação. |
 | `build/`, `install/`, `log/` | Saídas do `colcon build` executado pelo script | `install/` é necessário para os comandos ROS, mas é gerado na instalação. |
 | `resultados/` | Mapas, rotas e métricas gerados ao executar o solucionador | Não; é criado na primeira execução. |
-| `explicacao/` | Guia pessoal de estudo e capturas locais | Não; os comandos de avaliação estão neste README. |
 | PDF do enunciado, `__pycache__/`, `.pytest_cache/` | Material da atividade e arquivos temporários | Não. |
 
 O mapa de demonstração `mapas/mini_validacao.csv`, o código do robô, os testes, o script de comparação e o script de instalação **estão versionados**. Para avaliar, execute `./instalar.sh`, abra o simulador no primeiro terminal e rode `explorar_rapido` e `reproduzir` no segundo. A saída informa células visitadas, movimentos de exploração e comprimento da rota.
@@ -65,7 +64,6 @@ O arquivo JSON em `resultados/` registra mapa, rota e métricas. `#` representa 
 - `mapas/mini_validacao.csv`: labirinto pequeno para demonstração.
 - `tests/`: verificações automáticas das duas estratégias.
 - `scripts/comparar_estrategias.py`: comparação reproduzível dos movimentos de exploração.
-- `explicacao/`: guia de estudo e evidências locais, ignorados pelo Git.
 
 O simulador pertence ao [projeto original](https://github.com/rmnicola/culling_games), publicado sob licença MIT. Nenhum arquivo dele foi copiado para o código versionável desta solução.
 

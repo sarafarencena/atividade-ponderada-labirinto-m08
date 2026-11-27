@@ -6,6 +6,5 @@ log/
 __pycache__/
 *.pyc
 .pytest_cache/
-explicacao/
 resultados/
 Ponderada_Navegacao_Autonoma.pdf
