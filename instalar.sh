@@ -15,6 +15,7 @@ if [ ! -d .venv ]; then
   python3 -m venv --system-site-packages .venv
 fi
 .venv/bin/python -c 'import pygame' 2>/dev/null || .venv/bin/pip install "pygame==2.6.1"
+.venv/bin/python -c 'import pytest' 2>/dev/null || .venv/bin/pip install "pytest>=7,<9"
 cp mapas/mini_validacao.csv .simulator/src/cg/maps/mini_validacao.csv
 # A pausa libera a thread de serviços ROS do laço gráfico do simulador.
 python3 - <<'PATCH'
